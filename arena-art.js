@@ -3,8 +3,51 @@
 const arenaArt = (() => {
   const pictures = new Map();
 
+  // Kivágási téglalapok a két átlátszó tárgylapon.
+  const sprites = {
+    shrine: ['garden-props', 82, 10, 365, 480],
+    bamboo: ['garden-props', 524, 15, 470, 470],
+    cart: ['garden-props', 1065, 19, 414, 468],
+    stone: ['garden-props', 40, 540, 423, 442],
+    jam: ['garden-props', 548, 541, 435, 449],
+    bush: ['garden-props', 1037, 529, 466, 452],
+    toast: ['kitchen-props', 43, 35, 426, 445],
+    wafer: ['kitchen-props', 566, 36, 406, 442],
+    cookie: ['kitchen-props', 1046, 31, 455, 457],
+    island: ['kitchen-props', 40, 543, 433, 457],
+    bowl: ['kitchen-props', 531, 526, 465, 484],
+    citrus: ['kitchen-props', 1034, 527, 470, 482]
+  };
+  sprites.rock = sprites.stone;
+  const floors = ['picnic', 'garden', 'counter', 'bakery'];
+
+  function paintCover(ctx, kind, x, y, w, h, height) {
+    const [sheet, sx, sy, sw, sh] = sprites[kind];
+    const image = pictures.get(sheet);
+    if (!image) return false;
+    const columns = Math.max(1, Math.round(w / (h * 1.24)));
+    const rows = Math.max(1, Math.round(h / w));
+    const width = w / columns;
+    const depth = h / rows;
+    const margin = kind === 'shrine' ? 10 : 4;
+    ctx.save();
+    ctx.fillStyle = '#18172b55';
+    ctx.beginPath();
+    ctx.roundRect(x + 4, y + 8, w, h, Math.min(24, w/2, h/2));
+    ctx.fill();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < columns; c++) {
+        ctx.drawImage(image, sx, sy, sw, sh,
+          x + c*width - margin, y + r*depth - height,
+          width + 2*margin, depth + height + 4);
+      }
+    }
+    ctx.restore();
+    return true;
+  }
+
   function loadPictures(redraw) {
-    for (const theme of ['spring', 'beach', 'moon']) {
+    for (const theme of ['spring', 'beach', 'moon', 'floors', 'garden-props', 'kitchen-props']) {
       const image = new Image();
       image.onload = () => {
         pictures.set(theme, image);
@@ -148,8 +191,13 @@ const arenaArt = (() => {
     ctx.beginPath();
     ctx.roundRect(left, top, width, height, 24);
     ctx.clip();
-    const image = pictures.get(map.theme);
-    if (image) ctx.drawImage(image, left, top, width, height);
+    const index = floors.indexOf(map.theme);
+    const image = pictures.get(index < 0 ? map.theme : 'floors');
+    if (image && index >= 0) {
+      const w = image.width / 2;
+      const h = image.height / 2;
+      ctx.drawImage(image, index % 2 * w + 3, Math.floor(index / 2) * h + 3, w - 6, h - 6, left, top, width, height);
+    } else if (image) ctx.drawImage(image, left, top, width, height);
     else tileFloor(ctx, map, bounds);
 
     if (!image) {
@@ -228,6 +276,7 @@ const arenaArt = (() => {
   }
 
   function drawCover(ctx, { kind, x, y, w, h, radius, height }) {
+    if (paintCover(ctx, kind, x, y, w, h, height)) return;
     if (kind === 'shrine' || kind === 'stone' || kind === 'cart') {
       drawProp(ctx, kind, x, y, w, h, height);
       return;
@@ -382,6 +431,20 @@ const arenaArt = (() => {
     sprite.height = h + 62;
     const ctx = sprite.getContext('2d');
     oval(ctx, w / 2 + 16, h / 2 + 49, w / 2, h / 2, '#28433670');
+    const [sheet, sx, sy, sw, sh] = sprites.bamboo;
+    const image = pictures.get(sheet);
+    if (image) {
+      const rows = Math.ceil(h / 72);
+      const columns = Math.ceil(w / 75);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < columns; c++) {
+          const bottom = 48 + (r+1)*h/rows;
+          const size = h/rows + 41 + 6*Math.sin(c*4 + r);
+          ctx.drawImage(image, sx, sy, sw, sh, 9 + c*w/columns, bottom - size, w/columns + 14, size);
+        }
+      }
+      return sprite;
+    }
     for (let row = 0; row < Math.ceil(h / 38); row++) {
       const depth = 1 + row;
       for (let col = 0; col < Math.floor(w / 16); col++) {

@@ -60,8 +60,8 @@ const drawCharacterModel = (() => {
 
   function face(mesh, y, z, x = 0, spacing = 6) {
     for (const sign of [-1, 1]) {
-      ellipsoid(mesh, x + sign * spacing, y, z, 2.45, 3.2, 1.8, ink, { rows: 5, columns: 8 });
-      ellipsoid(mesh, x + sign * spacing - .6, y + 1.1, z + 1.5, .7, .8, .45, '#fff3da', { rows: 3, columns: 6 });
+      ellipsoid(mesh, x + sign * spacing, y, z, 2.85, 3.7, 2.1, ink, { rows: 5, columns: 8 });
+      ellipsoid(mesh, x + sign * spacing - .6, y + 1.1, z + 1.85, .92, 1.02, .54, '#fff3da', { rows: 3, columns: 6 });
     }
     ellipsoid(mesh, x, y - 5, z, 2.3, 1.3, 1.2, ink, { rows: 4, columns: 8 });
   }
@@ -191,8 +191,11 @@ const drawCharacterModel = (() => {
       const nx = uz * vy - uy * vz;
       const ny = ux * vz - uz * vx;
       const norm = Math.hypot(nx, ny, nz);
-      const lighting = .76 + .31 * Math.max(0, (-.44 * nx - .57 * ny + .69 * nz) / norm);
-      const rgb = color.map(value => Math.min(255, Math.round((flash ? value * .35 + 165 : value) * lighting)));
+      const keyLight = Math.max(0, (-.44 * nx - .57 * ny + .69 * nz) / norm);
+      const lighting = .62 + .51 * keyLight;
+      const shine = 48 * Math.pow(Math.max(0, (-.25*nx - .34*ny + .9*nz) / norm), 18);
+      const rim = 28 * (1 - nz/norm) ** 3;
+      const rgb = color.map(value => Math.min(255, Math.round((flash ? value * .35 + 165 : value) * lighting + rim + shine)));
       layers.push({ points: [a, b, c, d], depth: (a[2] + b[2] + c[2] + d[2]) / 4, color: `rgb(${rgb.join(',')})` });
     }
     layers.sort((first, second) => first.depth - second.depth);
@@ -212,7 +215,26 @@ const drawCharacterModel = (() => {
       ctx.fill();
       ctx.stroke();
     }
-    return canvas;
+    // A kontúrt és a fényfoltot irányonként egyszer rajzoljuk meg.
+    ctx.globalCompositeOperation = 'source-atop';
+    const gloss = ctx.createRadialGradient(-8, -12, 0, -8, -12, 21);
+    gloss.addColorStop(0, '#fff8c847');
+    gloss.addColorStop(1, '#fff5cb00');
+    ctx.fillStyle = gloss;
+    ctx.fillRect(-36,-36,72,72);
+    const outlined = document.createElement('canvas');
+    outlined.width = outlined.height = canvas.width;
+    const edge = outlined.getContext('2d');
+    for (let i=0; i<8; i++) {
+      const angle = TAU*i/8;
+      edge.drawImage(canvas, 2.4*Math.cos(angle), 2.4*Math.sin(angle));
+    }
+    edge.globalCompositeOperation = 'source-in';
+    edge.fillStyle = '#28182e';
+    edge.fillRect(0,0,canvas.width,canvas.height);
+    edge.globalCompositeOperation = 'source-over';
+    edge.drawImage(canvas,0,0);
+    return outlined;
   }
 
   return function drawCharacterModel(ctx, character, yaw, flash = false) {

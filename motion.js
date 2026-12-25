@@ -5,7 +5,7 @@ function drawSight(ctx, player) {
   const dx = Math.cos(player.angle);
   const dy = Math.sin(player.angle);
   let length = 14;
-  while (length < 576) {
+  while (length < PLAYER_RANGE) {
     const x = player.x + dx * length;
     const y = player.y + dy * length;
     if (x < WALL.left || x > WALL.right || y < WALL.top || y > WALL.bottom ||
@@ -109,6 +109,30 @@ function drawFeet(ctx, fighter, step) {
     ellipse(ctx,footX,footY,8,6,'#1c2438');
     ellipse(ctx,footX,footY-2,7,4.6,'#45516b');
     ellipse(ctx,footX-2,footY-4,3,1.5,'#8e9bb0');
+  }
+  ctx.restore();
+}
+
+function drawTarget(ctx, player) {
+  if (!player.lock || !player.life) return;
+  const age = (roundElapsed - player.lock.time) / .42;
+  if (age >= 1) return;
+  const radius = reducedMotion.matches ? 35 : 34 + 20 * (1-age) ** 3;
+  ctx.save();
+  ctx.translate(player.lock.x, player.lock.y);
+  ctx.scale(1,1/VIEW_DEPTH);
+  ctx.globalAlpha = Math.min(1, (1-age)*3);
+  ctx.lineCap = 'round';
+  for (let i=0;i<4;i++) {
+    ctx.beginPath();
+    ctx.arc(0,0,radius,.35,1.22);
+    ctx.strokeStyle = '#572337';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.strokeStyle = '#ffe575';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    ctx.rotate(Math.PI/2);
   }
   ctx.restore();
 }

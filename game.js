@@ -33,6 +33,8 @@ const VIEW_TOP = 53;
 const FIGHTER_LIFT = 17;
 const RADIUS = 20;
 const SHOT_INTERVAL = 3;
+const SHOT_SPEED = 625;
+const PLAYER_RANGE = Math.hypot(WIDTH, HEIGHT);
 const STRIKE_RANGE = 74;
 const STRIKE_ANGLE = Math.PI / 3;
 const STRIKE_TIME = .22;
@@ -187,7 +189,7 @@ function spawn(fighter, returning = false) {
     hit: returning ? 1 : 0, dodge: 0, dash: 0, respawn: 0,
     jumpTime: 0, jumpHeight: 0, jumpDelay: 0, landing: 0, jumpClear: 0,
     strikeDelay: 0, strikeTime: 0, strikeAngle: 0, shield: fighter.bonuses.includes('shell'),
-    travelAngle: 0, stride: 0, lean: 0, strideWeight: 0, vx: 0, vy: 0, route: null, revealedUntil: 0, pushed: false, moving: false, reviver: null, reviveTime: 0, pendingAttack: null
+    lock: null, travelAngle: 0, stride: 0, lean: 0, strideWeight: 0, vx: 0, vy: 0, route: null, revealedUntil: 0, pushed: false, moving: false, reviver: null, reviveTime: 0, pendingAttack: null
   });
 }
 
@@ -420,7 +422,8 @@ function fire(fighter) {
   shots.push({
     x: fighter.x + x * 14, y: fighter.y + y * 14, dx: x, dy: y,
     bounce: fighter.bonuses.includes('bounce'),
-    owner: fighter.id, color: fighter.color, life: .9, height: fighter.jumpHeight
+    owner: fighter.id, color: fighter.color, height: fighter.jumpHeight,
+    life: fighter.id === 0 ? PLAYER_RANGE / SHOT_SPEED : .9
   });
   burst(fighter.x + x * 46, fighter.y + y * 46, '#ffdc87', 4, fighter.jumpHeight);
 }
@@ -701,8 +704,8 @@ function updateShots(dt) {
     if (shot.life <= 0) return false;
     const oldX = shot.x;
     const oldY = shot.y;
-    shot.x += shot.dx * dt * 625;
-    shot.y += shot.dy * dt * 625;
+    shot.x += shot.dx * dt * SHOT_SPEED;
+    shot.y += shot.dy * dt * SHOT_SPEED;
     if (shot.x < WALL.left || shot.x > WALL.right || shot.y < WALL.top || shot.y > WALL.bottom ||
         touchesCover(shot.x, shot.y, 5, shot.height)) {
       burst(shot.x, shot.y, '#ffdc87', 4, shot.height);
@@ -882,10 +885,13 @@ function drawFighter(fighter) {
   ellipse(ctx, x + 2, y + 7, 18, 9, '#202c42bb');
   ctx.restore();
   if (fighter.id === 0 || matchType === 'teams') {
-    ctx.strokeStyle = dash ? '#fff3da' : teamColor;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#152039ac';
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.ellipse(x, y + 14, 28, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 10, 31, 16, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = dash ? '#fff3da' : fighter.id === 0 ? '#73ffcd' : teamColor;
+    ctx.lineWidth = 3;
     ctx.stroke();
   }
   ctx.save();
@@ -956,24 +962,33 @@ function drawFighter(fighter) {
     const landing = .22 * fighter.landing / LANDING_TIME;
     ctx.scale(1 - lift + landing - breath*.018, 1 + lift - landing + breath*.023);
   }
-  if (touchScreen.matches) ctx.scale(1.19, 1.19);
+  const size = touchScreen.matches ? 1.26 : 1.12;
+  ctx.scale(size, size);
   drawCharacterModel(ctx, fighter.character, Math.PI / 2 - angle, hit > .17);
   ctx.restore();
   if (fighter.shield) {
-    ctx.strokeStyle = '#78d7ff';
+    const bubble = ctx.createRadialGradient(-5,-6,9,0,0,35);
+    bubble.addColorStop(0,'#adedff09');
+    bubble.addColorStop(.82,'#38bcff55');
+    bubble.addColorStop(1,'#b3faffcc');
+    ctx.fillStyle = bubble;
+    ctx.strokeStyle = '#d5feff';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, 30, 0, Math.PI * 2);
+    ctx.arc(0, 0, 35, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
   }
-  tile(-10, -38, 20, 4, 2, teamColor);
+  tile(-13, -43, 26, 7, 3, '#202740');
+  tile(-11, -42, 22, 4, 2, teamColor);
   if (fighter.pendingAttack) {
     const progress = 1 - (fighter.pendingAttack.readyAt - roundElapsed) / botLevel.reaction;
     const radius = 3 + progress * 3;
     polygon('#ffe8a3', [[-radius, -47], [0, -47 - radius], [radius, -47], [0, -47 + radius]]);
   }
   if (fighter.id === 0) {
-    ctx.fillStyle = '#fff3da';
+    ctx.fillStyle = '#73ffcd';
+    ctx.translate(0, -5 + (reducedMotion.matches ? 0 : Math.sin(roundElapsed*5)*2));
     ctx.beginPath();
     ctx.moveTo(-10, -56);
     ctx.lineTo(10, -56);
@@ -1225,9 +1240,15 @@ function draw() {
   }
   for (const spark of sparks) {
     ctx.globalAlpha = Math.min(1, spark.life * 5);
-    tile(spark.x, spark.y - FIGHTER_LIFT - spark.height, 4, 4, 1, spark.color);
+    const sx = spark.x;
+    const sy = spark.y - FIGHTER_LIFT - spark.height;
+    const r = 2 + spark.life * 9;
+    ellipse(ctx, sx, sy, r+1, r+1, '#4d284467');
+    ellipse(ctx, sx, sy, r, r, spark.color);
+    ellipse(ctx, sx-1, sy-1, r*.5, r*.5, '#fff7c0');
   }
   ctx.globalAlpha = 1;
+  drawTarget(ctx, player);
   drawJumpNotice(player);
   ctx.restore();
   drawDirections(player);
@@ -1283,7 +1304,8 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 
 function quickShot(player) {
   let nearest = null;
-  let range = 14 + 625 * .9;
+  if (!player.life || player.fire > 0) return;
+  let range = PLAYER_RANGE;
   for (const other of fighters) {
     const gap = distance(player, other);
     if (!other.life || other.hit > 0 || !areOpponents(player, other) || gap > range || other.dash ||
@@ -1293,6 +1315,8 @@ function quickShot(player) {
     range = gap;
   }
   if (nearest) {
+    // A céljelző a lövés pillanatát rögzíti, nem követi az ellenfelet.
+    player.lock = { x: nearest.x, y: nearest.y - nearest.jumpHeight - FIGHTER_LIFT, time: roundElapsed };
     stickAim = Math.atan2(nearest.y - player.y, nearest.x - player.x);
     player.angle = stickAim;
   }
@@ -1303,7 +1327,7 @@ function bindStick(element, aiming) {
   const knob = element.firstElementChild;
   let pointer = null;
   let aimed = false;
-  let startTime = 0;
+  let contact;
   let origin;
   function clear() {
     pointer = null;
@@ -1317,6 +1341,7 @@ function bindStick(element, aiming) {
     if (event.pointerId !== pointer) return;
     const x = event.clientX - origin.x;
     const y = event.clientY - origin.y;
+    if (aiming && !aimed && Math.hypot(event.clientX - contact.x, event.clientY - contact.y) < 10) return;
     const magnitude = Math.hypot(x, y);
     const direction = unit(x, y);
     const travel = Math.min(magnitude, origin.size * .32);
@@ -1338,7 +1363,7 @@ function bindStick(element, aiming) {
     if (mode !== 'playing' || pointer !== null || !fighters[0].life) return;
     if (aiming) aim.pointer = null;
     aimed = false;
-    startTime = performance.now();
+    contact = { x: event.clientX, y: event.clientY };
     pointer = event.pointerId;
     element.setPointerCapture(pointer);
     const box = element.getBoundingClientRect();
@@ -1361,7 +1386,7 @@ function bindStick(element, aiming) {
       if (event.pointerId !== pointer) return;
       if (aiming && type === 'pointerup' && mode === 'playing' && fighters[0].life) {
         if (aimingStick) fire(fighters[0]);
-        else if (!aimed && performance.now() - startTime < 400) quickShot(fighters[0]);
+        else if (!aimed) quickShot(fighters[0]);
       }
       clear();
     });
@@ -1416,6 +1441,7 @@ window.addEventListener('keydown', event => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
   keys.add(event.code);
   if (event.repeat) return;
+  if (event.code === 'KeyF' && !aimingStick && aim.pointer === null) quickShot(fighters[0]);
   if (event.code === 'Space') jump();
   if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') dodge();
 });
@@ -1475,7 +1501,12 @@ function cacheFloor() {
 createPicker();
 returnToMenu();
 arenaArt.loadPictures(theme => {
-  if (theme === currentArena.theme) {
+  if (theme === 'garden-props') {
+    for (const map of arenaMaps) {
+      for (const grove of map.groves) grove.sprite = arenaArt.groveSprite(grove);
+    }
+  }
+  if (theme === currentArena.theme || theme === 'floors') {
     cacheFloor();
     draw();
   }
