@@ -109,6 +109,33 @@ const arenaArt = (() => {
     }
   }
 
+  // A pálya peremén is marad hely a magasra ugró karakternek.
+  function drawBorder(ctx, map) {
+    const green = ['spring', 'garden'].includes(map.theme);
+    const ocean = ['beach', 'moon'].includes(map.theme);
+    const colors = green ? ['#174343','#2b6b50','#50905b','#88c462'] :
+      ocean ? ['#152d52','#1a4466','#296488','#489ba6'] :
+      ['#442d46','#62405a','#945869','#da8b80'];
+    ctx.fillStyle = colors[0];
+    ctx.fillRect(0,-120,1536,1030);
+    for (const [y,side] of [[99,-1],[750,1]]) {
+      for (let i=0;i<165;i++) {
+        const x = (i*227)%1560;
+        const cy = y + side*((i*129)%205);
+        const size = 20 + i%13;
+        const turn = Math.sin(i*12);
+        oval(ctx,x,cy,size*1.6,size,colors[0],turn);
+        oval(ctx,x,cy-7,size*1.5,size*.95,colors[1],turn);
+        oval(ctx,x-8,cy-13,size,size*.53,colors[2],turn);
+        if (i%4 === 0) oval(ctx,x-10,cy-16,9,3,colors[3],turn);
+        if (map.theme === 'spring' && i%5 === 0) {
+          for (let n=0;n<5;n++) oval(ctx,x+9*Math.cos(n*1.257),cy+9*Math.sin(n*1.257),9,7,'#f195ab',n*1.257);
+          oval(ctx,x,cy,5,5,'#ffec92');
+        }
+      }
+    }
+  }
+
   function drawFloor(ctx, map, bounds) {
     const { left, top, right, bottom } = bounds;
     const [base, , light, rim, side] = map.floor;
@@ -125,6 +152,25 @@ const arenaArt = (() => {
     if (image) ctx.drawImage(image, left, top, width, height);
     else tileFloor(ctx, map, bounds);
 
+    if (!image) {
+      // Finom színváltások és a pálya szélei felé sötétedő felület.
+      for (let i = 0; i < 32; i++) {
+        const x = left + (i*271)%width;
+        const y = top + (i*179)%height;
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, 118);
+        glow.addColorStop(0, i%2 ? '#fff0bd55' : '#65435f26');
+        glow.addColorStop(1, '#fff0bd00');
+        ctx.fillStyle = glow;
+        ctx.fillRect(x-118, y-118, 236, 236);
+      }
+    }
+    const shade = ctx.createLinearGradient(left,0,right,0);
+    shade.addColorStop(0, '#23293f52');
+    shade.addColorStop(.13, '#23293f00');
+    shade.addColorStop(.87, '#23293f00');
+    shade.addColorStop(1, '#23293f52');
+    ctx.fillStyle = shade;
+    ctx.fillRect(left,top,width,height);
     const lighting = ctx.createLinearGradient(0, top, 0, bottom);
     lighting.addColorStop(0, '#fff7df34');
     lighting.addColorStop(.46, base + '00');
@@ -192,6 +238,11 @@ const arenaArt = (() => {
     box(ctx, x + 2, top + 7, w - 4, h + height - 14, radius, middle);
     box(ctx, x + 6, top + 3, w - 12, h + 6, Math.max(12, radius - 6), light);
     box(ctx, x + 9, top + 8, w - 18, h - 9, Math.max(10, radius - 9), inside);
+    const glaze = ctx.createLinearGradient(x,top,x+w,top+h);
+    glaze.addColorStop(0, '#ffffff49');
+    glaze.addColorStop(.48, '#ffffff00');
+    glaze.addColorStop(1, '#562b493c');
+    box(ctx,x+5,top+6,w-10,h+2,radius,glaze);
     const cx = x + w / 2;
     const cy = top + h / 2;
     if (kind === 'jam' || kind === 'bowl') {
@@ -283,6 +334,10 @@ const arenaArt = (() => {
     box(ctx, x + 5, top + 7, w - 10, h - 10, 18, '#9ca7a1');
     if (kind === 'stone') {
       const count = Math.ceil(Math.max(w, h) / 60);
+      const stone = ctx.createLinearGradient(x,top,x+w*.35,top+h);
+      stone.addColorStop(0,'#e1e3cc');
+      stone.addColorStop(1,'#849b92');
+      box(ctx,x+6,top+5,w-12,h-11,14,stone);
       for (let n = 1; n < count; n++) {
         const dx = x + w * n / count;
         const dy = top + h * n / count;
@@ -330,9 +385,9 @@ const arenaArt = (() => {
     for (let row = 0; row < Math.ceil(h / 38); row++) {
       const depth = 1 + row;
       for (let col = 0; col < Math.floor(w / 16); col++) {
-        const x = 25 + col * 16 + (row % 2) * 5;
+        const x = 25 + col * 16 + (row % 2) * 5 + Math.sin(col*2.7+row)*3;
         const base = 41 + depth * h / Math.ceil(h / 38);
-        const height = 48 + (row * 47 + col * 23) % 28;
+        const height = 43 + (row * 47 + col * 23) % 33;
         const top = base - height;
         const light = (row + col) % 2 ? '#b5d74d' : '#79bd56';
         box(ctx, x - 6, top, 13, height, 5, '#126044');
@@ -345,11 +400,13 @@ const arenaArt = (() => {
         for (const side of [-1, 1]) {
           oval(ctx, x + side * 8, top + 9, 14, 4, '#247747', side * -.7);
           oval(ctx, x + side * 7, top + 6, 10, 3, light, side * -.8);
+          oval(ctx, x + side * 10, top + 16, 11, 3.4, '#73b443', side*.35);
+          oval(ctx, x + side * 10, top + 15, 8, 1, '#cdeb65', side*.35);
         }
       }
     }
     return sprite;
   }
 
-  return { drawFloor, drawCover, groveSprite, loadPictures };
+  return { drawBorder, drawFloor, drawCover, groveSprite, loadPictures };
 })();

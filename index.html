@@ -2,8 +2,11 @@
 <html lang="hu">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1a2636">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="art/icon.png">
   <title>Szikra Aréna</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="characters.js"></script>
@@ -11,12 +14,14 @@
   <script defer src="arena-art.js"></script>
   <script defer src="terrain.js"></script>
   <script defer src="sound.js"></script>
+  <script defer src="motion.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
   <main>
     <header class="top">
       <h1><span class="mark" aria-hidden="true">✦</span> Szikra Aréna</h1>
+      <button class="quiet" id="expand" aria-label="Teljes képernyő" title="Teljes képernyő">⛶</button>
       <button class="quiet" id="camera">Teljes pálya</button>
       <button class="quiet" id="sound" aria-pressed="true">Hang be</button>
       <button id="pause" class="quiet" disabled>Szünet</button>
@@ -57,6 +62,7 @@
             </div>
             <label class="map-label">Kezdőpálya<select id="map"></select></label>
           </div>
+          <p id="tutorial">Bal kar a mozgáshoz. A jobb kart húzd célra és engedd el a lövéshez. Koppints rá a gyorslövéshez.</p>
           <p id="summary">Egy kiütés egy pont. Érj el 10 pontot, és a kör végén állj egyedül az élen!</p>
           <div id="round-scores" aria-label="Pontok a kör végén" hidden></div>
           <button id="action">Meccs indítása</button>

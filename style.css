@@ -151,106 +151,6 @@ body:not([data-mode="menu"]) main { width: min(100%, 1500px, calc((100dvh - 145p
   #menu { margin-left: 1px; }
   .top h1 { font-size: 19px; }
 }
-@media (any-pointer: coarse) {
-  body:not([data-mode="menu"]) main { width: 100%; }
-  .controls { display: none; }
-  .touch-controls { display: none; }
-  body[data-mode="playing"] .touch-controls { display: flex; justify-content: space-between; align-items: center; margin: 25px auto; width: min(100%, 770px); gap: 5px; }
-  .touch-controls, .touch-controls * { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .stick {
-    position: relative;
-    flex: none;
-    width: clamp(77px, 24vw, 130px);
-    height: auto;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    border: 2px solid #7ccfca;
-    background: radial-gradient(circle, #477575, #1d3445 69%);
-    box-shadow: 0 4px 0 #0f1724;
-  }
-  .stick span { position: absolute; inset: 30%; border-radius: 50%; background: #97e8d8; pointer-events: none; box-shadow: 0 4px 0 #162b3c; }
-  #aim-stick { border-color: #ffce68; background: radial-gradient(circle, #815342, #332c36 69%); }
-  #aim-stick span { background: #ffce68; }
-  .stick::after { position: absolute; content: 'Mozgás'; top: calc(100% + 9px); width: 100%; text-align: center; color: #d7ecf2; font-size: 12px; font-weight: bold; pointer-events: none; }
-  #aim-stick::after { content: 'Célzás és lövés'; }
-  .touch-actions { grid-template-columns: repeat(2, 1fr); gap: 6px; }
-  .touch-actions button { min-height: 44px; padding: 6px; font-size: clamp(12px, 2vw, 16px); }
-  #strike { grid-column: span 2; background: #ffd273; color: #152538; }
-  .hud { position: static; font-size: clamp(10px, 1.6vw, 14px); }
-  .scoreboard > span { display: none; }
-  .game { display: flex; flex-direction: column; }
-  .hud { order: -1; }
-  #reload, #bonuses { position: static; text-align: center; font-size: 11px; }
-  body[data-mode="paused"] .game { min-height: 230px; }
-  .top h1 { font-size: 19px; }
-  body[data-mode="playing"] { padding: 0; overflow: hidden; overscroll-behavior: none; }
-  body[data-mode="playing"] main {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) clamp(127px, 26dvh, 194px);
-    height: 100dvh;
-  }
-  body[data-mode="playing"] .top {
-    position: absolute;
-    top: 0;
-    right: 4px;
-    z-index: 3;
-    height: 36px;
-    margin: 0;
-    gap: 4px;
-  }
-  body[data-mode="playing"] .top h1 { display: none; }
-  body[data-mode="playing"] .top :is(#pause, #sound, #camera) { padding: 0 7px; height: 32px; font-size: 11px; }
-  body[data-mode="playing"] #camera { display: block; color: #85f3df; }
-  body[data-mode="playing"] .game {
-    display: grid;
-    grid-template: auto minmax(0,1fr) 32px / 1fr;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    min-width: 0;
-  }
-  body[data-mode="playing"] #arena { grid-area: 2 / 1; width: 100%; height: 100%; min-height: 0; min-width: 0; }
-  .hud { grid-area: 1 / 1; padding: 0 235px 0 5px; min-height: 36px; align-items: center; font-size: 11px; }
-  .hud p, .score { padding: 2px 3px; }
-  .scoreboard, #scores { gap: 2px; }
-  .arena-hud { min-width: 0; }
-  #reload, #bonuses { grid-area: 3 / 1; align-self: center; font-weight: 850; }
-  #reload { justify-self: start; margin-left: 4px; min-width: min(45vw, 212px); padding: 5px 6px; }
-  #bonuses { justify-self: end; max-width: 48vw; }
-  #revive-status { bottom: 38px; }
-  .notice { top: 58px; font-size: 11px; padding: 4px 8px; }
-  body[data-mode="playing"] .touch-controls { margin: 0 auto; padding: 0 9px 22px; }
-  .stick { width: min(25vw, 19dvh, 146px); }
-  .touch-actions { gap: 5px; }
-  .touch-actions button { min-height: clamp(42px, 7dvh, 65px); }
-  .stick::after { font-size: 10px; }
-  #aim-stick::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(var(--charge-color) var(--charge),#142131 0); mask: radial-gradient(transparent 62%,black 63%); -webkit-mask: radial-gradient(transparent 62%,black 63%); pointer-events: none; }
-  @media (max-width: 740px) {
-    .hud { display: grid; padding: 0 4px 2px; gap: 0; }
-    .arena-hud { height: 36px; flex-direction: row; align-items: center; }
-    #arena-name { display: none; }
-    #scores { width: 100%; justify-content: space-around; font-size: 10px; }
-    .score i { display: none; }
-    .score { padding: 1px 2px; }
-    .notice { top: 77px; }
-    #reload, #bonuses { font-size: 10px; }
-  }
-  @media (min-aspect-ratio: 17/10), (max-height: 460px) and (orientation: landscape) {
-    body[data-mode="playing"] main { grid-template-rows: minmax(0,1fr); --side: clamp(77px, 11vw, 134px); }
-    body[data-mode="playing"] .game { margin-inline: var(--side); }
-    body[data-mode="playing"] .touch-controls { position: fixed; inset: auto 0 24px; width: 100%; max-width: none; padding: 0 7px; pointer-events: none; }
-    .touch-controls > * { pointer-events: auto; }
-    .stick { width: calc(var(--side) - 16px); }
-    .touch-actions { position: absolute; right: 4px; bottom: calc(100% + 15px); grid-template-columns: 1fr; width: calc(var(--side) - 8px); }
-    .touch-actions button { min-height: 38px; font-size: 12px; padding: 4px; }
-    #strike { grid-column: auto; }
-    #aim-stick::after { content: 'Lövés'; }
-    .hud { padding-right: 158px; font-size: 10px; }
-    @media (max-width:740px) { .hud { padding-right: 0; } }
-    .arena-hud { flex-direction: row; }
-    #arena-name { display: none; }
-  }
-}
 #camera { display: none; }
 #reload {
   --charge-color: #83f6cc;
@@ -262,4 +162,86 @@ body:not([data-mode="menu"]) main { width: min(100%, 1500px, calc((100dvh - 145p
 }
 @media (any-pointer: coarse) and (min-width: 600px) {
   #reload { font-size: 13px; min-width: 248px; }
+}
+#tutorial { display: none; }
+#expand { font: 800 24px/1 system-ui; padding: 6px 10px; }
+@media (any-pointer: coarse) {
+  body { --left: max(10px, env(safe-area-inset-left)); --right: max(10px, env(safe-area-inset-right)); --bottom: max(12px, env(safe-area-inset-bottom)); --top: max(6px, env(safe-area-inset-top)); }
+  body:not([data-mode="playing"]) { padding: var(--top) var(--right) var(--bottom) var(--left); }
+  body[data-mode="menu"] #tutorial { display: block; color: #a4f5de; font-size: 13px; }
+  .controls, .touch-controls { display: none; }
+  body:not([data-mode="menu"]) .top h1 { display: none; }
+  body[data-mode="playing"] { overflow: hidden; overscroll-behavior: none; padding: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  body[data-mode="playing"] main, body[data-mode="playing"] .game {
+    position: fixed; inset: 0; width: 100%; height: 100dvh; border: 0; margin: 0; border-radius: 0;
+  }
+  body[data-mode="playing"] #arena { width: 100%; height: 100%; }
+  body[data-mode="playing"] .top { position: fixed; top: var(--top); right: var(--right); gap: 4px; z-index: 4; }
+  body[data-mode="playing"] .top :is(#sound,#pause,#camera,#expand) {
+    display: block; padding: 0 8px; height: 34px; font-size: 11px; background: #102037df; box-shadow: inset 0 0 0 1px #ffffff42, 0 2px 3px #12203944;
+  }
+  body[data-mode="playing"] .top #expand { font-size: 24px; width: 38px; padding: 0; color: #8cffe1; }
+  .hud { padding: 0; inset: var(--top) calc(var(--right) + 253px) auto var(--left); min-height: 34px; font-size: 11px; align-items: center; }
+  .hud p, .score { background: #132337db; padding: 3px 5px; }
+  .scoreboard > span, #arena-name { display: none; }
+  .scoreboard, #scores { gap: 2px; }
+  #scores { justify-content: flex-start; }
+  .notice { top: calc(var(--top) + 64px); padding: 6px 12px; font-size: 12px; }
+  #bonuses, #reload, #revive-status { inset: auto auto var(--bottom) 50%; transform: translateX(-50%); font-size: 11px; white-space: nowrap; border-radius: 8px; background-color: #132337ef; }
+  #bonuses { bottom: calc(var(--bottom) + 32px); }
+  #revive-status { bottom: calc(var(--bottom) + 60px); }
+  body[data-mode="playing"] .touch-controls {
+    display: block; pointer-events: none; position: fixed; inset: 0; margin: 0;
+    --pad: clamp(80px, min(25vw, 23dvh), 138px);
+    --skill: clamp(46px, min(12vw, 13dvh), 68px);
+  }
+  .touch-controls * { touch-action: none; }
+  .stick, .touch-actions button { position: absolute; pointer-events: auto; border-radius: 50%; display: grid; place-items: center; }
+  .stick {
+    left: calc(var(--left) + 3vw); bottom: calc(var(--bottom) + 5dvh); width: var(--pad); height: var(--pad);
+    background: radial-gradient(circle,#2678ab44,#122b55a6); border: 3px solid #d5faff9c; box-shadow: 0 4px 12px #12203544,inset 0 0 15px #172e48a8;
+  }
+  .stick span { position: absolute; inset: 24%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 35% 20%,#b5fcff,#3aacee 45%,#2371c8); box-shadow: inset 0 -4px 0 #09296155,0 3px 4px #0e223c80; border: 2px solid #fff9; }
+  #aim-stick { left: auto; right: calc(var(--right) + 3vw); border: 0; background: radial-gradient(circle,#ff905679,#542033ab); }
+  #aim-stick span { background: radial-gradient(circle at 35% 20%,#ffb169,#ff5640 45%,#c42d48); }
+  #aim-stick span::after { content: '◎'; font: 900 calc(var(--pad) * .32)/1 system-ui; color: white; position: absolute; inset: 0; display: grid; place-items: center; }
+  #aim-stick::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(var(--charge-color) var(--charge),#142131aa 0); mask: radial-gradient(transparent 62%,black 63%); -webkit-mask: radial-gradient(transparent 62%,black 63%); }
+  #aim-stick.cancel span::after { content: '×'; }
+  .touch-actions { display: contents; }
+  .touch-actions button {
+    width: var(--skill); height: var(--skill); padding: 0; font-size: clamp(10px,1.35vw,13px); background: #125180df; color: white;
+    right: calc(var(--right) + 3vw + var(--pad) + 14px); bottom: calc(var(--bottom) + 5dvh + var(--pad) * .38);
+    border: 2px solid #fffc; box-shadow: inset 0 -5px 0 #0003,0 3px 6px #101f3859;
+  }
+  .touch-actions #strike { background: #ffba3dee; color: #34202a; }
+  .touch-actions #jump { right: calc(var(--right) + 3vw); bottom: calc(var(--bottom) + 5dvh + var(--pad) + 14px); }
+  .touch-actions #dodge { background: #6944bded; right: calc(var(--right) + 3vw + var(--skill) + 10px); bottom: calc(var(--bottom) + 5dvh + var(--pad) + 7px); padding: 0; }
+  .touch-actions button:active { transform: scale(.9); }
+  .touch-controls .stick.busy { opacity: 1; }
+  .touch-controls .dim { opacity: .31; }
+  @media (max-width: 800px) {
+    .hud { inset: var(--top) var(--right) auto var(--left); display: grid; gap: 3px; }
+    .arena-hud { height: 34px; justify-content: center; align-items: flex-start; flex-direction: column; }
+    .notice { top: calc(var(--top) + 86px); }
+    .score { padding: 2px 4px; font-size: 10px; }
+  }
+  @media (max-width: 520px) {
+    body[data-mode="playing"] .top :is(#sound,#pause,#camera) { font-size: 10px; padding: 0 5px; }
+    .touch-controls #stick { left: var(--left); }
+    .touch-controls #aim-stick { right: var(--right); }
+    .score i { display: none; }
+    #reload { font-size: 10px; }
+    .top h1 { font-size: 17px; }
+  }
+}
+@media (any-pointer: coarse) {
+  body:is([data-mode="paused"],[data-mode="between"],[data-mode="finished"]) main { width: min(100%, 660px); }
+  body:is([data-mode="paused"],[data-mode="between"],[data-mode="finished"]) :is(#arena,.hud,#reload,#bonuses) { display:none; }
+  body:is([data-mode="paused"],[data-mode="between"],[data-mode="finished"]) #overlay { position: relative; padding: 8px; }
+  body:not([data-mode="playing"]) .notice { position: fixed; top: 24%; z-index: 6; }
+  @media (max-height: 420px) {
+    body:not([data-mode="menu"]) .panel { padding: 10px; }
+    body:not([data-mode="menu"]) .panel h2 { font-size: 22px; }
+    body:not([data-mode="menu"]) .panel p { margin: 6px 0; }
+  }
 }
