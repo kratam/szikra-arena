@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a2636">
+  <title>Szikra Aréna</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="characters.js"></script>
+  <script defer src="maps.js"></script>
+  <script defer src="arena-art.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <h1><span class="mark" aria-hidden="true">✦</span> Szikra Aréna</h1>
+      <button id="pause" class="quiet" disabled>Szünet</button>
+    </header>
+    <section class="game" aria-label="Játéktér">
+      <canvas id="arena" width="1536" height="790" aria-label="Aréna döntött nézetben"></canvas>
+      <div class="hud">
+        <div class="arena-hud"><p id="arena-name">Lekváros piknik</p><p id="round">1. kör</p></div>
+        <div class="scoreboard" aria-label="Pontok">
+          <span>Pontok</span>
+          <div id="scores"></div>
+        </div>
+      </div>
+      <div id="reload" hidden>Lövés kész</div>
+      <div id="bonuses" hidden></div>
+      <div id="revive-status" hidden></div>
+      <div class="overlay" id="overlay">
+        <div class="panel">
+          <h2 id="title">Válassz karaktert!</h2>
+          <div id="setup">
+            <fieldset id="character-picker" aria-label="Karakterválasztás"></fieldset>
+            <div class="match-options">
+              <label>Játékmód
+                <select id="game-type">
+                  <option value="knockouts">Kiütésre</option>
+                  <option value="survival">Túlélés</option>
+                  <option value="points">Pontvadászat</option>
+                  <option value="teams">Csapatcsata</option>
+                </select>
+              </label>
+              <label>Botok erőssége
+                <select id="difficulty">
+                  <option value="easy">Könnyű</option>
+                  <option value="normal" selected>Normál</option>
+                  <option value="hard">Nehéz</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <p id="summary">Egy kiütés egy pont. Érj el 10 pontot, és a kör végén állj egyedül az élen!</p>
+          <div id="round-scores" aria-label="Pontok a kör végén" hidden></div>
+          <button id="action">Meccs indítása</button>
+        </div>
+      </div>
+      <div id="notice" class="notice" role="status" hidden></div>
+    </section>
+    <footer class="controls" aria-label="Irányítás">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> vagy <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> Mozgás</span>
+      <span><kbd>Egér</kbd> Célzás <kbd>Bal klikk</kbd> Lövés <kbd>Jobb klikk</kbd> Csapás</span>
+      <span><kbd>Szóköz</kbd> Ugrás <kbd>Shift</kbd> Kitérés <kbd>Esc</kbd> Szünet</span>
+    </footer>
+    <div class="touch-controls" aria-label="Érintéses irányítás">
+      <div id="stick" class="stick" aria-label="Mozgás"><span></span></div>
+      <p>Húzd az ujjad a pályán<br>a célzáshoz és lövéshez.</p>
+      <div class="touch-actions">
+        <button id="strike" class="quiet">Csapás</button>
+        <button id="jump" class="quiet">Ugrás</button>
+        <button id="dodge" class="quiet">Kitérés</button>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
