@@ -90,3 +90,137 @@ kbd { display: inline-block; font: inherit; font-weight: 800; color: #fff3da; bo
   .hud p { padding: 2px 4px; }
   .score { padding: 2px 4px; }
 }
+
+/* Nyitókép és pályaválasztás */
+body { padding: clamp(6px, 1.8vw, 22px); background: radial-gradient(ellipse at 30% 0, #263d4c, #101b29 80%); min-height: 100dvh; }
+main { width: min(100%, 1380px); }
+.top { gap: 8px; }
+.top h1 { margin-right: auto; }
+#sound, #pause { font-size: 14px; padding: 9px 14px; }
+body[data-mode="menu"] :is(#pause, .hud, #arena, .controls, .touch-controls) { display: none; }
+body[data-mode="menu"] .game {
+  background: #193344 url('art/hero.webp') 30% center / cover no-repeat;
+  border: 0;
+  border-radius: 26px;
+}
+body[data-mode="menu"] #overlay {
+  position: relative;
+  min-height: min(74dvh, 735px);
+  display: flex;
+  justify-content: flex-end;
+  padding: clamp(16px, 3vw, 48px);
+  background: linear-gradient(90deg, transparent 33%, #10203233 56%, #1020328c);
+}
+.panel {
+  background: #132337f5;
+  border: 1px solid #e0f6ff55;
+  border-radius: 22px;
+  padding: clamp(16px, 2vw, 30px);
+  box-shadow: 0 10px 24px #10203255;
+  width: min(100%, 515px);
+}
+.panel h2 { font-size: clamp(25px, 3vw, 36px); letter-spacing: -.04em; }
+#character-picker { gap: 6px; margin: 16px 0; }
+.character-option { background: #293d53; border-radius: 12px; font-size: 12px; padding: 3px 0 6px; }
+.character-option canvas { width: clamp(40px, 5vw, 59px); }
+.character-choice input:checked + .character-option {
+  background: color-mix(in srgb, var(--character) 19%, #142236);
+  color: var(--character);
+}
+.map-label { display: grid; gap: 4px; text-align: left; font-weight: 750; margin-top: 10px; font-size: 14px; color: var(--muted); }
+.match-options select, .map-label select { width: 100%; padding: 8px; border: 1px solid #50657b; border-radius: 8px; background: #263c52; color: #fff3da; font: inherit; }
+#action { padding: 12px 23px; box-shadow: 0 4px 0 #c87b35; }
+body[data-mode="menu"] #action { width: 100%; font-size: 18px; }
+#menu { margin: 8px 0 0 6px; }
+.notice { top: 17%; font-size: clamp(12px, 1.25vw, 17px); }
+body:not([data-mode="menu"]) main { width: min(100%, 1500px, calc((100dvh - 145px) * 1.94)); }
+@media (max-width: 930px) {
+  body[data-mode="menu"] .game { background-position: 28% top; background-size: 100% auto; }
+  body[data-mode="menu"] #overlay { justify-content: center; padding: clamp(135px, 36vw, 320px) 7px 8px; background: linear-gradient(transparent 25%, #132337 58%); }
+  body[data-mode="menu"] .panel { margin: 0; width: min(100%, 570px); }
+  .controls { gap: 6px; padding-top: 14px; }
+}
+@media (max-width: 510px) {
+  .panel { padding: 12px 9px; }
+  #character-picker { grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 9px 0; gap: 3px; }
+  .character-option { font-size: clamp(7px, 2.18vw, 12px); letter-spacing: -.025em; }
+  .character-option canvas { width: min(100%, 48px); }
+  .match-options select, .map-label select { padding: 7px 3px; font-size: 13px; }
+  .panel p { font-size: 13px; }
+  #sound, #pause { padding: 8px; font-size: 12px; }
+  #menu { margin-left: 1px; }
+  .top h1 { font-size: 19px; }
+}
+@media (any-pointer: coarse) {
+  body:not([data-mode="menu"]) main { width: 100%; }
+  .controls { display: none; }
+  .touch-controls { display: none; }
+  body[data-mode="playing"] .touch-controls { display: flex; justify-content: space-between; align-items: center; margin: 25px auto; width: min(100%, 770px); gap: 5px; }
+  .touch-controls, .touch-controls * { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .stick {
+    position: relative;
+    flex: none;
+    width: clamp(77px, 24vw, 130px);
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid #7ccfca;
+    background: radial-gradient(circle, #477575, #1d3445 69%);
+    box-shadow: 0 4px 0 #0f1724;
+  }
+  .stick span { position: absolute; inset: 30%; border-radius: 50%; background: #97e8d8; pointer-events: none; box-shadow: 0 4px 0 #162b3c; }
+  #aim-stick { border-color: #ffce68; background: radial-gradient(circle, #815342, #332c36 69%); }
+  #aim-stick span { background: #ffce68; }
+  .stick::after { position: absolute; content: 'Mozgás'; top: calc(100% + 9px); width: 100%; text-align: center; color: #d7ecf2; font-size: 12px; font-weight: bold; pointer-events: none; }
+  #aim-stick::after { content: 'Célzás és lövés'; }
+  .touch-actions { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .touch-actions button { min-height: 44px; padding: 6px; font-size: clamp(12px, 2vw, 16px); }
+  #strike { grid-column: span 2; background: #ffd273; color: #152538; }
+  .hud { position: static; font-size: clamp(10px, 1.6vw, 14px); }
+  .scoreboard > span { display: none; }
+  .game { display: flex; flex-direction: column; }
+  .hud { order: -1; }
+  #reload, #bonuses { position: static; text-align: center; font-size: 11px; }
+  body[data-mode="playing"] :is(#reload, #bonuses) { height: 21px; }
+  body[data-mode="playing"] :is(#reload, #bonuses)[hidden] { display: block !important; visibility: hidden; }
+  body[data-mode="paused"] .game { min-height: 230px; }
+  body[data-mode="playing"] { overscroll-behavior: none; }
+  .notice { top: auto; bottom: 0; transform: translateX(-50%); font-size: 11px; padding: 3px 6px; }
+}
+@media (any-pointer: coarse) and (orientation: landscape) {
+  body:not([data-mode="menu"]) { padding: 2px; }
+  body:not([data-mode="menu"]) .top { margin: 0 6px 3px; }
+  body:not([data-mode="menu"]) h1 { font-size: 18px; }
+  body:not([data-mode="menu"]) #arena { width: min(100%, calc((100dvh - 120px) * 1.94)); margin: auto; }
+  .hud { padding: 2px 6px; }
+  .hud p, .score { padding: 2px 4px; }
+  body[data-mode="playing"] .touch-controls { position: fixed; inset: auto 0 28px; width: 100%; margin: 0; padding: 0 10px; pointer-events: none; }
+  .touch-controls > * { pointer-events: auto; }
+  .stick { width: clamp(70px, 12vw, 142px); opacity: .86; }
+  .touch-actions { position: absolute; right: 12px; bottom: calc(100% + 14px); grid-template-columns: 1fr; }
+  .touch-actions button { min-height: 39px; font-size: 12px; padding: 5px 9px; }
+  #strike { grid-column: auto; }
+  #aim-stick::after { font-size: 10px; }
+  body:not([data-mode="menu"]) .game { max-width: calc(100% - 2 * clamp(86px, 14vw, 160px)); margin: auto; }
+  .scoreboard { font-size: 10px; }
+  .scoreboard, #scores { gap: 2px; }
+  .arena-hud { min-width: 0; }
+  .overlay { overflow: auto; }
+  .panel { padding: 10px; }
+  .panel h2 { font-size: 22px; }
+  .panel p { margin: 6px 0; }
+  .top button { padding: 5px 9px; }
+}
+@media (any-pointer: coarse) and (orientation: portrait) {
+  body[data-mode="playing"] main {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 32px);
+  }
+  body[data-mode="playing"] .touch-controls {
+    margin: auto auto max(10dvh, 46px);
+    padding-top: 24px;
+  }
+  .stick { width: clamp(77px, 26vw, 155px); }
+  .touch-actions button { min-height: clamp(44px, 7dvh, 68px); }
+}

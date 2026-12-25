@@ -1,6 +1,19 @@
 'use strict';
 
 const arenaArt = (() => {
+  const pictures = new Map();
+
+  function loadPictures(redraw) {
+    for (const theme of ['spring', 'beach', 'moon']) {
+      const image = new Image();
+      image.onload = () => {
+        pictures.set(theme, image);
+        redraw(theme);
+      };
+      image.src = 'art/' + theme + '.webp';
+    }
+  }
+
   const materials = {
     jam: ['#9d455a', '#c95b6c', '#f1a08a', '#b84b65'],
     toast: ['#a96343', '#c57f4d', '#f3c580', '#d58e55'],
@@ -108,7 +121,9 @@ const arenaArt = (() => {
     ctx.beginPath();
     ctx.roundRect(left, top, width, height, 24);
     ctx.clip();
-    tileFloor(ctx, map, bounds);
+    const image = pictures.get(map.theme);
+    if (image) ctx.drawImage(image, left, top, width, height);
+    else tileFloor(ctx, map, bounds);
 
     const lighting = ctx.createLinearGradient(0, top, 0, bottom);
     lighting.addColorStop(0, '#fff7df34');
@@ -124,13 +139,32 @@ const arenaArt = (() => {
     ctx.stroke();
     ctx.restore();
 
-    for (const { x, y, w, h, radius } of map.covers) {
+    for (const cover of map.covers) {
+      const { x, y, w, h, radius, axis, travel } = cover;
+      if (axis) {
+        const horizontal = axis === 'x';
+        ctx.save();
+        ctx.translate(x + w / 2, y + h / 2);
+        if (!horizontal) ctx.rotate(Math.PI / 2);
+        const length = Math.abs(travel) + 32;
+        for (let i = -length; i <= length; i += 28) box(ctx, i, -22, 9, 44, 3, '#61463688');
+        for (const offset of [-14, 14]) {
+          box(ctx, -length, offset, length * 2, 6, 2, '#473e48a0');
+          box(ctx, -length, offset, length * 2, 2, 1, '#fff3c199');
+        }
+        ctx.restore();
+        continue;
+      }
       box(ctx, x + 13, y + 18, w + 9, h + 8, radius + 3, '#34312c29');
       box(ctx, x + 5, y + 8, w + 4, h + 6, radius, '#34312c38');
     }
   }
 
   function drawCover(ctx, { kind, x, y, w, h, radius, height }) {
+    if (kind === 'shrine' || kind === 'stone' || kind === 'cart') {
+      drawProp(ctx, kind, x, y, w, h, height);
+      return;
+    }
     const [side, middle, light, inside] = materials[kind];
     const top = y - height;
     box(ctx, x, top + 7, w, h + height - 7, radius, side);
@@ -199,5 +233,102 @@ const arenaArt = (() => {
     }
   }
 
-  return { drawFloor, drawCover };
+  function drawProp(ctx, kind, x, y, w, h, height) {
+    const top = y - height;
+    if (kind === 'cart') {
+      oval(ctx, x + w / 2 + 5, y + h / 2 + 12, 57, 42, '#27203959');
+      for (const dx of [18, w - 18]) {
+        oval(ctx, x + dx, y + h - 4, 12, 12, '#3a3038');
+        oval(ctx, x + dx, y + h - 4, 6, 6, '#be9467');
+      }
+      box(ctx, x, top + 8, w, h + height - 14, 14, '#623b2c');
+      box(ctx, x + 3, top + 5, w - 6, h + height - 20, 12, '#a3512b');
+      for (const offset of [16, 29]) box(ctx, x + 3, y + h - offset, w - 6, 4, 1, '#d58a45');
+      box(ctx, x, top, w, h, 13, '#ffcb75');
+      box(ctx, x + 6, top + 6, w - 12, h - 12, 8, '#5b3b3a');
+      for (let i = 0; i < 9; i++) {
+        const cx = x + 22 + i % 3 * 28;
+        const cy = top + 20 + Math.floor(i / 3) * 22;
+        oval(ctx, cx, cy, 14, 13, '#cb5426');
+        oval(ctx, cx - 1, cy - 3, 13, 11, '#ff9c26');
+        oval(ctx, cx - 4, cy - 8, 6, 3, '#ffdb69');
+        oval(ctx, cx + 6, cy - 11, 6, 3, '#568345', -.5);
+      }
+      return;
+    }
+    box(ctx, x, top + 9, w, h + height - 9, 21, '#384857');
+    box(ctx, x + 2, top + 5, w - 4, h + height - 15, 20, '#647682');
+    box(ctx, x, top, w, h, 21, '#c6c7ad');
+    box(ctx, x + 5, top + 7, w - 10, h - 10, 18, '#9ca7a1');
+    if (kind === 'stone') {
+      const count = Math.ceil(Math.max(w, h) / 60);
+      for (let n = 1; n < count; n++) {
+        const dx = x + w * n / count;
+        const dy = top + h * n / count;
+        if (w > h) line(ctx, '#596d73', 4, dx, top + 1, dx, y + h - 3);
+        else line(ctx, '#596d73', 4, x, dy, x + w, dy);
+      }
+      for (let i = 0; i < 8; i++) {
+        const dx = x + 18 + i * 31 % (w - 30);
+        const dy = top + 16 + i * 29 % (h - 28);
+        oval(ctx, dx, dy, 13, 8, '#53764c');
+        oval(ctx, dx - 3, dy - 3, 10, 6, '#8eaf53');
+      }
+      return;
+    }
+    const cx = x + w / 2;
+    const cy = top + h / 2;
+    box(ctx, x + 12, top + 17, w - 24, h - 8, 10, '#733935');
+    box(ctx, x + 18, top + 17, w - 36, h - 16, 8, '#b04431');
+    ctx.save();
+    ctx.shadowColor = '#ffae45';
+    ctx.shadowBlur = 12;
+    box(ctx, cx - 16, cy + 24, 32, 29, 4, '#ffda78');
+    ctx.restore();
+    line(ctx, '#a85730', 3, cx, cy + 24, cx, cy + 53);
+    line(ctx, '#a85730', 3, cx - 16, cy + 38, cx + 16, cy + 38);
+    for (const direction of [-1, 1]) {
+      for (let i = 0; i < 7; i++) {
+        const roofX = cx + direction * w * i / 14;
+        const roofY = top - 4 + i * 2;
+        box(ctx, roofX - 10, roofY, 20, h * .65, 8, '#233751');
+        box(ctx, roofX - 9, roofY, 16, h * .6, 7, '#456582');
+        box(ctx, roofX - 7, roofY + 2, 5, h * .53, 3, '#6d92a1');
+      }
+    }
+    box(ctx, cx - 8, top - 9, 16, h * .74, 6, '#283d53');
+    oval(ctx, cx, top - 6, 7, 7, '#ffcb6e');
+  }
+
+  function groveSprite({ w, h }) {
+    const sprite = document.createElement('canvas');
+    sprite.width = w + 32;
+    sprite.height = h + 62;
+    const ctx = sprite.getContext('2d');
+    oval(ctx, w / 2 + 16, h / 2 + 49, w / 2, h / 2, '#28433670');
+    for (let row = 0; row < Math.ceil(h / 38); row++) {
+      const depth = 1 + row;
+      for (let col = 0; col < Math.floor(w / 16); col++) {
+        const x = 25 + col * 16 + (row % 2) * 5;
+        const base = 41 + depth * h / Math.ceil(h / 38);
+        const height = 48 + (row * 47 + col * 23) % 28;
+        const top = base - height;
+        const light = (row + col) % 2 ? '#b5d74d' : '#79bd56';
+        box(ctx, x - 6, top, 13, height, 5, '#126044');
+        box(ctx, x - 4, top, 8, height - 2, 3, '#419748');
+        box(ctx, x - 3, top, 3, height - 5, 1, light);
+        for (let node = top; node < base - 4; node += 21) {
+          oval(ctx, x, node + 2, 7, 3, '#215d38');
+          oval(ctx, x, node, 7, 2, light);
+        }
+        for (const side of [-1, 1]) {
+          oval(ctx, x + side * 8, top + 9, 14, 4, '#247747', side * -.7);
+          oval(ctx, x + side * 7, top + 6, 10, 3, light, side * -.8);
+        }
+      }
+    }
+    return sprite;
+  }
+
+  return { drawFloor, drawCover, groveSprite, loadPictures };
 })();

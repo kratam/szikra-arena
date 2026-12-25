@@ -9,18 +9,21 @@
   <script defer src="characters.js"></script>
   <script defer src="maps.js"></script>
   <script defer src="arena-art.js"></script>
+  <script defer src="terrain.js"></script>
+  <script defer src="sound.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
   <main>
     <header class="top">
       <h1><span class="mark" aria-hidden="true">✦</span> Szikra Aréna</h1>
+      <button class="quiet" id="sound" aria-pressed="true">Hang be</button>
       <button id="pause" class="quiet" disabled>Szünet</button>
     </header>
     <section class="game" aria-label="Játéktér">
       <canvas id="arena" width="1536" height="790" aria-label="Aréna döntött nézetben"></canvas>
       <div class="hud">
-        <div class="arena-hud"><p id="arena-name">Lekváros piknik</p><p id="round">1. kör</p></div>
+        <div class="arena-hud"><p id="arena-name">Sziromvölgy</p><p id="round">1. kör</p></div>
         <div class="scoreboard" aria-label="Pontok">
           <span>Pontok</span>
           <div id="scores"></div>
@@ -51,10 +54,12 @@
                 </select>
               </label>
             </div>
+            <label class="map-label">Kezdőpálya<select id="map"></select></label>
           </div>
           <p id="summary">Egy kiütés egy pont. Érj el 10 pontot, és a kör végén állj egyedül az élen!</p>
           <div id="round-scores" aria-label="Pontok a kör végén" hidden></div>
           <button id="action">Meccs indítása</button>
+          <button class="quiet" id="menu" hidden>Főmenü</button>
         </div>
       </div>
       <div id="notice" class="notice" role="status" hidden></div>
@@ -66,12 +71,13 @@
     </footer>
     <div class="touch-controls" aria-label="Érintéses irányítás">
       <div id="stick" class="stick" aria-label="Mozgás"><span></span></div>
-      <p>Húzd az ujjad a pályán<br>a célzáshoz és lövéshez.</p>
+
       <div class="touch-actions">
         <button id="strike" class="quiet">Csapás</button>
         <button id="jump" class="quiet">Ugrás</button>
         <button id="dodge" class="quiet">Kitérés</button>
       </div>
+      <div id="aim-stick" class="stick" aria-label="Célzás és lövés"><span></span></div>
     </div>
   </main>
 </body>
