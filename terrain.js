@@ -7,7 +7,7 @@ function prepareTerrain() {
     cover[cover.axis] = cover.origin;
     cover.phase = 0;
   }
-  coverLayers = currentArena.covers.map(cover => ({
+  coverLayers = currentArena.covers.filter(cover => cover.kind !== 'pool').map(cover => ({
     get depth() { return cover.y + cover.h; },
     draw: () => arenaArt.drawCover(ctx, cover)
   }));
@@ -62,7 +62,7 @@ function updateCarts(dt) {
 // A bot a kerülő első szabad pontja felé indul, majd a csillék mozgásakor újratervez.
 function routeStep(bot, goal) {
   if (bot.route && bot.route.expiry > roundElapsed && distance(bot, bot.route) > 10) return bot.route;
-  const step = 34;
+  const step = 26;
   const queue = [{ x: bot.x, y: bot.y }];
   const visited = new Set();
   let best = queue[0];
@@ -77,11 +77,11 @@ function routeStep(bot, goal) {
       if (visited.has(key) || x < WALL.left + RADIUS || x > WALL.right - RADIUS ||
           y < WALL.top + RADIUS || y > WALL.bottom - RADIUS) continue;
       visited.add(key);
-      if (touchesCover(x, y, RADIUS + 3)) continue;
+      if (touchesCover(x, y, RADIUS + 1)) continue;
       queue.push({ x, y, previous: node });
     }
   }
-  while (best.previous && !hasClearPath(bot, best, RADIUS + 1)) best = best.previous;
+  while (best.previous?.previous && !hasClearPath(bot, best, RADIUS)) best = best.previous;
   bot.route = { x: best.x, y: best.y, expiry: roundElapsed + .42 };
   return bot.route;
 }

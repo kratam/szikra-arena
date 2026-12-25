@@ -181,46 +181,85 @@ body:not([data-mode="menu"]) main { width: min(100%, 1500px, calc((100dvh - 145p
   .game { display: flex; flex-direction: column; }
   .hud { order: -1; }
   #reload, #bonuses { position: static; text-align: center; font-size: 11px; }
-  body[data-mode="playing"] :is(#reload, #bonuses) { height: 21px; }
-  body[data-mode="playing"] :is(#reload, #bonuses)[hidden] { display: block !important; visibility: hidden; }
   body[data-mode="paused"] .game { min-height: 230px; }
-  body[data-mode="playing"] { overscroll-behavior: none; }
-  .notice { top: auto; bottom: 0; transform: translateX(-50%); font-size: 11px; padding: 3px 6px; }
-}
-@media (any-pointer: coarse) and (orientation: landscape) {
-  body:not([data-mode="menu"]) { padding: 2px; }
-  body:not([data-mode="menu"]) .top { margin: 0 6px 3px; }
-  body:not([data-mode="menu"]) h1 { font-size: 18px; }
-  body:not([data-mode="menu"]) #arena { width: min(100%, calc((100dvh - 120px) * 1.94)); margin: auto; }
-  .hud { padding: 2px 6px; }
-  .hud p, .score { padding: 2px 4px; }
-  body[data-mode="playing"] .touch-controls { position: fixed; inset: auto 0 28px; width: 100%; margin: 0; padding: 0 10px; pointer-events: none; }
-  .touch-controls > * { pointer-events: auto; }
-  .stick { width: clamp(70px, 12vw, 142px); opacity: .86; }
-  .touch-actions { position: absolute; right: 12px; bottom: calc(100% + 14px); grid-template-columns: 1fr; }
-  .touch-actions button { min-height: 39px; font-size: 12px; padding: 5px 9px; }
-  #strike { grid-column: auto; }
-  #aim-stick::after { font-size: 10px; }
-  body:not([data-mode="menu"]) .game { max-width: calc(100% - 2 * clamp(86px, 14vw, 160px)); margin: auto; }
-  .scoreboard { font-size: 10px; }
+  .top h1 { font-size: 19px; }
+  body[data-mode="playing"] { padding: 0; overflow: hidden; overscroll-behavior: none; }
+  body[data-mode="playing"] main {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) clamp(127px, 26dvh, 194px);
+    height: 100dvh;
+  }
+  body[data-mode="playing"] .top {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    z-index: 3;
+    height: 36px;
+    margin: 0;
+    gap: 4px;
+  }
+  body[data-mode="playing"] .top h1 { display: none; }
+  body[data-mode="playing"] .top :is(#pause, #sound, #camera) { padding: 0 7px; height: 32px; font-size: 11px; }
+  body[data-mode="playing"] #camera { display: block; color: #85f3df; }
+  body[data-mode="playing"] .game {
+    display: grid;
+    grid-template: auto minmax(0,1fr) 32px / 1fr;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    min-width: 0;
+  }
+  body[data-mode="playing"] #arena { grid-area: 2 / 1; width: 100%; height: 100%; min-height: 0; min-width: 0; }
+  .hud { grid-area: 1 / 1; padding: 0 235px 0 5px; min-height: 36px; align-items: center; font-size: 11px; }
+  .hud p, .score { padding: 2px 3px; }
   .scoreboard, #scores { gap: 2px; }
   .arena-hud { min-width: 0; }
-  .overlay { overflow: auto; }
-  .panel { padding: 10px; }
-  .panel h2 { font-size: 22px; }
-  .panel p { margin: 6px 0; }
-  .top button { padding: 5px 9px; }
+  #reload, #bonuses { grid-area: 3 / 1; align-self: center; font-weight: 850; }
+  #reload { justify-self: start; margin-left: 4px; min-width: min(45vw, 212px); padding: 5px 6px; }
+  #bonuses { justify-self: end; max-width: 48vw; }
+  #revive-status { bottom: 38px; }
+  .notice { top: 58px; font-size: 11px; padding: 4px 8px; }
+  body[data-mode="playing"] .touch-controls { margin: 0 auto; padding: 0 9px 22px; }
+  .stick { width: min(25vw, 19dvh, 146px); }
+  .touch-actions { gap: 5px; }
+  .touch-actions button { min-height: clamp(42px, 7dvh, 65px); }
+  .stick::after { font-size: 10px; }
+  #aim-stick::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(var(--charge-color) var(--charge),#142131 0); mask: radial-gradient(transparent 62%,black 63%); -webkit-mask: radial-gradient(transparent 62%,black 63%); pointer-events: none; }
+  @media (max-width: 740px) {
+    .hud { display: grid; padding: 0 4px 2px; gap: 0; }
+    .arena-hud { height: 36px; flex-direction: row; align-items: center; }
+    #arena-name { display: none; }
+    #scores { width: 100%; justify-content: space-around; font-size: 10px; }
+    .score i { display: none; }
+    .score { padding: 1px 2px; }
+    .notice { top: 77px; }
+    #reload, #bonuses { font-size: 10px; }
+  }
+  @media (min-aspect-ratio: 17/10), (max-height: 460px) and (orientation: landscape) {
+    body[data-mode="playing"] main { grid-template-rows: minmax(0,1fr); --side: clamp(77px, 11vw, 134px); }
+    body[data-mode="playing"] .game { margin-inline: var(--side); }
+    body[data-mode="playing"] .touch-controls { position: fixed; inset: auto 0 24px; width: 100%; max-width: none; padding: 0 7px; pointer-events: none; }
+    .touch-controls > * { pointer-events: auto; }
+    .stick { width: calc(var(--side) - 16px); }
+    .touch-actions { position: absolute; right: 4px; bottom: calc(100% + 15px); grid-template-columns: 1fr; width: calc(var(--side) - 8px); }
+    .touch-actions button { min-height: 38px; font-size: 12px; padding: 4px; }
+    #strike { grid-column: auto; }
+    #aim-stick::after { content: 'Lövés'; }
+    .hud { padding-right: 158px; font-size: 10px; }
+    @media (max-width:740px) { .hud { padding-right: 0; } }
+    .arena-hud { flex-direction: row; }
+    #arena-name { display: none; }
+  }
 }
-@media (any-pointer: coarse) and (orientation: portrait) {
-  body[data-mode="playing"] main {
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100dvh - 32px);
-  }
-  body[data-mode="playing"] .touch-controls {
-    margin: auto auto max(10dvh, 46px);
-    padding-top: 24px;
-  }
-  .stick { width: clamp(77px, 26vw, 155px); }
-  .touch-actions button { min-height: clamp(44px, 7dvh, 68px); }
+#camera { display: none; }
+#reload {
+  --charge-color: #83f6cc;
+  color: #fff;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(to right, var(--charge-color) var(--charge), #435067 0) bottom / 100% 4px no-repeat, #182332;
+  padding-bottom: 7px;
+}
+@media (any-pointer: coarse) and (min-width: 600px) {
+  #reload { font-size: 13px; min-width: 248px; }
 }

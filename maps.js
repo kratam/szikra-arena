@@ -11,6 +11,10 @@ const arenaMaps = (() => {
     return { ...prop('cart', x, y, 100, 84), axis, travel, speed, origin: axis === 'x' ? x : y };
   }
 
+  function pool(x, y, w, h) {
+    return { kind: 'pool', x, y, w, h, radius: Math.min(42, w / 2, h / 2), height: 0 };
+  }
+
   function grove(x, y, w = 180, h = 108) {
     return { x, y, w, h };
   }
@@ -28,36 +32,38 @@ const arenaMaps = (() => {
     },
     {
       name: 'Korallöböl', theme: 'beach', floor: ['#42cecb','#2eb9bb','#b0fbeb','#317f90','#235977'],
-      groves: [grove(270, 165, 160), grove(1106, 620, 160), grove(660, 380, 216, 128)],
+      // Két félsziget, középen egyetlen keskeny átjáró.
+      gates: [475, 1060],
+      groves: [grove(296, 165, 160), grove(1080, 620, 160), grove(665, 389, 206, 115)],
       covers: [
-        prop('stone', 320, 350, 94, 208), prop('stone', 1122, 334, 94, 208),
-        prop('shrine', 500, 300, 112), prop('shrine', 924, 480, 112),
-        slider(700, 197, 'x', 164), slider(736, 614, 'x', -164),
-        prop('stone', 342, 654, 150, 72), prop('stone', 1044, 166, 150, 72)
+        pool(595, 10, 346, 355), pool(595, 527, 346, 355),
+        prop('stone', 290, 350, 94, 208), prop('stone', 1152, 334, 94, 208),
+        slider(450, 331, 'y', 145), slider(986, 477, 'y', -145),
+        prop('stone', 260, 654, 150, 72), prop('stone', 1126, 166, 150, 72)
       ]
     },
     {
       name: 'Holdudvar', theme: 'moon', floor: ['#6c73a8','#464779','#a4a8d7','#524c83','#323653'],
-      groves: [grove(288, 328, 140, 230), grove(1108, 334, 140, 230), grove(668, 230, 200), grove(668, 554, 200)],
+      // Körút a holdtó körül.
+      groves: [grove(263, 337, 140, 230), grove(1133, 337, 140, 230), grove(668, 169, 200), grove(668, 620, 200)],
       covers: [
+        pool(541, 307, 454, 278),
         prop('shrine', 306, 156, 112), prop('shrine', 1118, 624, 112),
         prop('shrine', 306, 624, 112), prop('shrine', 1118, 156, 112),
-        prop('stone', 500, 218, 90, 166), prop('stone', 946, 508, 90, 166),
-        prop('stone', 500, 508, 90, 166), prop('stone', 946, 218, 90, 166),
-        slider(718, 404, 'x', 106, 1.28)
+        slider(523, 180, 'x', 85, 1.28), slider(913, 637, 'x', -85, 1.28)
       ]
     },
     {
       name: 'Lekváros piknik',
       theme: 'picnic',
-      groves: [grove(534, 340, 138), grove(925, 327)],
+      groves: [grove(434, 340, 138), grove(944, 454, 138)],
       floor: ['#f3d9b6', '#e7aa94', '#fff0d6', '#d98974', '#a76562'],
       covers: [
-        prop('jam', 278, 170, 104), prop('toast', 495, 149, 160, 88),
-        prop('toast', 974, 188, 192, 86), prop('jam', 1137, 344, 110),
-        prop('toast', 314, 359, 176, 82), prop('jam', 707, 313, 122),
-        slider(763, 508, 'x', 120), prop('jam', 483, 593, 100),
-        prop('toast', 989, 610, 190, 86), prop('jam', 301, 672, 105)
+        prop('toast', 296, 58, 88, 490), prop('jam', 288, 640, 105),
+        prop('toast', 610, 339, 88, 495), prop('jam', 600, 150, 106),
+        prop('toast', 838, 58, 88, 495), prop('jam', 830, 645, 105),
+        prop('toast', 1152, 344, 88, 490), prop('jam', 1144, 152, 105),
+        slider(446, 610, 'y', 112), slider(990, 198, 'y', -112)
       ]
     },
     {
@@ -66,38 +72,39 @@ const arenaMaps = (() => {
       groves: [grove(635, 270), grove(710, 545, 155, 80)],
       floor: ['#a7ca83', '#dae29a', '#f3edc2', '#86aa69', '#5d8a61'],
       covers: [
-        slider(278, 221, 'y', 106), prop('rock', 468, 150, 143, 62),
-        prop('citrus', 842, 230, 120), prop('bush', 1109, 165, 126),
-        prop('citrus', 417, 346, 103), prop('bush', 585, 427, 107), prop('rock', 841, 438, 157, 69),
-        prop('bush', 1102, 393, 107), prop('rock', 269, 583, 135, 79), prop('bush', 489, 652, 117),
-        prop('citrus', 856, 635, 108), prop('bush', 1108, 632, 125)
+        pool(0, 252, 430, 97), pool(1106, 543, 430, 97),
+        pool(550, 546, 112, 332), pool(874, 14, 112, 332),
+        slider(281, 540, 'y', 124), prop('rock', 468, 150, 143, 62),
+        prop('citrus', 1152, 230, 120), prop('bush', 1049, 119, 108),
+        prop('citrus', 417, 413, 103), prop('bush', 585, 391, 107), prop('rock', 841, 438, 157, 69),
+        prop('bush', 1102, 393, 107), prop('citrus', 856, 635, 108)
       ]
     },
     {
       name: 'Tálalópult',
       theme: 'counter',
-      groves: [grove(675, 385), grove(1000, 221, 110, 130)],
+      // Három hosszú sáv, eltolt átjárókkal.
+      groves: [grove(335, 393, 196), grove(1000, 386, 196)],
       floor: ['#80c5bf', '#57a6ab', '#c4e7d6', '#5e9d9f', '#3d7584'],
       covers: [
-        prop('bowl', 315, 174, 101), prop('island', 551, 232, 300, 75),
-        prop('bowl', 1115, 176, 114), prop('island', 325, 360, 77, 247),
-        prop('bowl', 533, 432, 87), prop('bowl', 905, 353, 94),
-        prop('island', 939, 554, 250, 79), slider(687, 613, 'x', 99),
-        prop('island', 1172, 327, 71, 130)
+        prop('island', 30, 259, 485, 78), prop('island', 699, 259, 586, 78),
+        prop('island', 251, 555, 586, 78), prop('island', 1021, 555, 485, 78),
+        prop('bowl', 351, 96, 80), prop('bowl', 1093, 716, 80),
+        slider(718, 404, 'x', 151, 1.45)
       ]
     },
     {
       name: 'Cukrászműhely',
       theme: 'bakery',
-      groves: [grove(309, 310, 120, 166), grove(863, 374, 151, 110)],
+      groves: [grove(309, 310, 120, 166), grove(1107, 416, 120, 166)],
       floor: ['#b2a1ce', '#9684b8', '#e6c6d9', '#8e75a0', '#6c597e'],
       covers: [
-        prop('wafer', 299, 174, 219, 80), prop('cookie', 617, 213, 91),
-        prop('wafer', 999, 177, 80, 207), prop('cookie', 1223, 224, 97),
-        prop('cookie', 467, 379, 114), slider(717, 367, 'y', 100),
-        prop('cookie', 1090, 459, 105), prop('wafer', 385, 554, 86, 169),
-        prop('wafer', 575, 609, 158, 72), prop('cookie', 898, 640, 101),
-        prop('wafer', 1090, 630, 195, 79)
+        prop('wafer', 287, 174, 315, 80), prop('wafer', 522, 248, 80, 145),
+        prop('wafer', 934, 638, 315, 80), prop('wafer', 934, 499, 80, 145),
+        prop('wafer', 287, 638, 315, 80), prop('wafer', 522, 499, 80, 145),
+        prop('wafer', 934, 174, 315, 80), prop('wafer', 934, 248, 80, 145),
+        prop('cookie', 396, 500, 94), prop('cookie', 1046, 290, 94),
+        slider(718, 404, 'y', 168)
       ]
     }
   ];

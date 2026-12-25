@@ -152,6 +152,9 @@ function resetArena(keepBonuses = false) {
     currentArena = nextArena;
     arenaLabel.textContent = currentArena.name;
   }
+  const [north, south] = currentArena.gates ?? [center.x, center.x];
+  starts[2].x = north;
+  starts[3].x = south;
   prepareTerrain();
   if (changed) cacheFloor();
   const previousFighters = fighters;
@@ -184,7 +187,7 @@ function spawn(fighter, returning = false) {
     hit: returning ? 1 : 0, dodge: 0, dash: 0, respawn: 0,
     jumpTime: 0, jumpHeight: 0, jumpDelay: 0, landing: 0, jumpClear: 0,
     strikeDelay: 0, strikeTime: 0, strikeAngle: 0, shield: fighter.bonuses.includes('shell'),
-    route: null, revealedUntil: 0, pushed: false, moving: false, reviver: null, reviveTime: 0, pendingAttack: null
+    stride: 0, lean: 0, strideWeight: 0, vx: 0, vy: 0, route: null, revealedUntil: 0, pushed: false, moving: false, reviver: null, reviveTime: 0, pendingAttack: null
   });
 }
 
@@ -252,7 +255,7 @@ function beginRound(fresh) {
   overlay.hidden = true;
   setup.hidden = true;
   reload.hidden = false;
-  reload.textContent = 'Lövés kész · Csapás kész';
+  showWeapon();
   updateBonusesLabel();
   pauseButton.disabled = false;
   action.blur();
@@ -335,16 +338,21 @@ function intersectsCover(cover, x, y, radius) {
   return (x - nearX) ** 2 + (y - nearY) ** 2 < (radius + corner) ** 2;
 }
 
-function touchesCover(x, y, radius, height = 0) {
+function touchesCover(x, y, radius, height = -1) {
   return currentArena.covers.some(cover => height < cover.height && intersectsCover(cover, x, y, radius));
 }
 
 function move(fighter, dx, dy) {
-  fighter.moving = dx !== 0 || dy !== 0;
+  const beforeX = fighter.x;
+  const beforeY = fighter.y;
   const x = clamp(fighter.x + dx, WALL.left + RADIUS, WALL.right - RADIUS);
   if (!touchesCover(x, fighter.y, RADIUS)) fighter.x = x;
   const y = clamp(fighter.y + dy, WALL.top + RADIUS, WALL.bottom - RADIUS);
   if (!touchesCover(fighter.x, y, RADIUS)) fighter.y = y;
+  const travel = Math.hypot(fighter.x - beforeX, fighter.y - beforeY);
+  fighter.moving = travel > .001;
+  fighter.stride += travel / 11;
+  fighter.lean = travel ? (fighter.x - beforeX) / travel : 0;
 }
 
 function playerMove() {
@@ -352,13 +360,14 @@ function playerMove() {
   const right = keys.has('KeyD') || keys.has('ArrowRight');
   const up = keys.has('KeyW') || keys.has('ArrowUp');
   const down = keys.has('KeyS') || keys.has('ArrowDown');
-  return unit(Number(right) - Number(left) + touchMove.x, Number(down) - Number(up) + touchMove.y);
+  if (!left && !right && !up && !down) return touchMove;
+  return unit(Number(right) - Number(left), Number(down) - Number(up));
 }
 
 function dodge() {
   const player = fighters[0];
   if (mode !== 'playing' || !player.life || player.dodge > 0 || player.jumpTime > 0) return;
-  const direction = playerMove();
+  const direction = unit(playerMove().x, playerMove().y);
   player.dashDirection = direction.x || direction.y
     ? direction
     : { x: Math.cos(player.angle), y: Math.sin(player.angle) };
@@ -415,11 +424,11 @@ function fire(fighter) {
   burst(fighter.x + x * 46, fighter.y + y * 46, '#ffdc87', 4, fighter.jumpHeight);
 }
 
-function hasClearPath(from, to, radius = 5) {
+function hasClearPath(from, to, radius = 5, height = -1) {
   const steps = Math.ceil(distance(from, to) / 12);
   for (let step = 1; step <= steps; step += 1) {
     const fraction = step / steps;
-    if (touchesCover(from.x + (to.x - from.x) * fraction, from.y + (to.y - from.y) * fraction, radius)) return false;
+    if (touchesCover(from.x + (to.x - from.x) * fraction, from.y + (to.y - from.y) * fraction, radius, height)) return false;
   }
   return true;
 }
@@ -609,7 +618,7 @@ function prepareBotAttack(fighter, target) {
   const canStrike = fighter.strikeDelay === 0 && gap <= strikeReach(fighter);
   const canShoot = fighter.fire === 0 && gap < 440;
   if ((!canStrike && !canShoot) || target.dash || target.jumpHeight > HIT_HEIGHT ||
-      !hasClearPath(fighter, target)) {
+      !hasClearPath(fighter, target, 5, 0)) {
     fighter.pendingAttack = null;
     return;
   }
@@ -733,6 +742,7 @@ function update(dt) {
   if (messageTime <= 0) notice.hidden = true;
 
   for (const fighter of fighters) {
+    fighter.strideWeight += ((fighter.moving ? 1 : 0) - fighter.strideWeight) * (1 - Math.exp(-dt * 22));
     fighter.moving = false;
     fighter.fire = Math.max(0, fighter.fire - dt);
     if (!fighter.life) {
@@ -754,7 +764,10 @@ function update(dt) {
     }
     const direction = fighter.dash ? fighter.dashDirection : playerMove();
     const speed = fighter.dash ? 540 : 230 * (fighter.bonuses.includes('rush') ? 1.17 : 1);
-    move(fighter, direction.x * speed * dt, direction.y * speed * dt);
+    const blend = fighter.dash || (!direction.x && !direction.y) ? 1 : 1 - Math.exp(-dt * 31);
+    fighter.vx += (direction.x * speed - fighter.vx) * blend;
+    fighter.vy += (direction.y * speed - fighter.vy) * blend;
+    move(fighter, fighter.vx * dt, fighter.vy * dt);
     fighter.angle = playerAim(fighter);
     if (aim.pointer !== null || firingStick) fire(fighter);
   }
@@ -773,11 +786,6 @@ function update(dt) {
     return spark.life > 0;
   });
   const player = fighters[0];
-  const shotStatus = player.fire > 0 ? `Lövés ${Math.ceil(player.fire)} mp` : 'Lövés kész';
-  const strikeStatus = player.strikeDelay > 0 ? 'Csapás 1 mp' : 'Csapás kész';
-  const status = `${shotStatus} · ${strikeStatus}`;
-  reload.hidden = !player.life;
-  if (reload.textContent !== status) reload.textContent = status;
   updateBonusesLabel();
   if (matchType === 'points') {
     if (roundTime === 0) finishPointMatch();
@@ -879,7 +887,8 @@ function drawFighter(fighter) {
     ctx.stroke();
   }
   ctx.save();
-  ctx.translate(x, y - FIGHTER_LIFT - jumpHeight);
+  const step = reducedMotion.matches || jumpHeight ? 0 : fighter.strideWeight * Math.sin(fighter.stride);
+  ctx.translate(x, y - FIGHTER_LIFT - jumpHeight - Math.abs(step) * 5);
   ctx.scale(1, 1 / VIEW_DEPTH);
   if (!reducedMotion.matches && jumpHeight > 16) {
     ctx.save();
@@ -912,6 +921,17 @@ function drawFighter(fighter) {
     ctx.stroke();
     ctx.restore();
   }
+  const flash = 1 - (SHOT_INTERVAL - fighter.fire) / .16;
+  if (flash > 0) {
+    ctx.save();
+    ctx.globalAlpha = Math.sqrt(flash);
+    ctx.shadowColor = '#ffae20';
+    ctx.shadowBlur = 15;
+    polygon('#ff8c20', [[42,0],[64,-21],[60,-7],[97,0],[60,8],[67,20]]);
+    polygon('#ffffd9', [[43,0],[62,-6],[80,0],[62,6]]);
+    ctx.restore();
+    if (!reducedMotion.matches) ctx.translate(-7 * flash, 0);
+  }
   // Az M4 játékbeli, stilizált sziluettje.
   tile(12, -4, 22, 9, 3, '#202b38');
   tile(21, -6, 12, 4, 2, '#758894');
@@ -921,10 +941,12 @@ function drawFighter(fighter) {
   ctx.restore();
   ctx.save();
   if (!reducedMotion.matches) {
+    ctx.rotate(.09 * step + .11 * fighter.lean * fighter.strideWeight);
     const lift = .13 * jumpHeight / JUMP_HEIGHT;
     const landing = .22 * fighter.landing / LANDING_TIME;
     ctx.scale(1 - lift + landing, 1 + lift - landing);
   }
+  if (touchScreen.matches) ctx.scale(1.19, 1.19);
   drawCharacterModel(ctx, fighter.character, Math.PI / 2 - angle, hit > .17);
   ctx.restore();
   if (fighter.shield) {
@@ -1009,8 +1031,9 @@ function drawShot(shot) {
   ctx.lineCap = 'round';
   const y = shot.y - FIGHTER_LIFT - shot.height;
   for (const [length, width, opacity, color] of [
-    [24, 8, .26, shot.color],
-    [19, 4, .92, shot.color],
+    [shot.owner === 0 ? 72 : 40, 15, .55, '#172332'],
+    [shot.owner === 0 ? 58 : 34, 10, 1, shot.owner === 0 ? '#ffae16' : '#ff6648'],
+    [24, 6, 1, "#fffcd7"],
     [8, 2.5, 1, '#fff3da']
   ]) {
     ctx.beginPath();
@@ -1062,10 +1085,86 @@ function drawJumpNotice(player) {
   ctx.restore();
 }
 
+const touchScreen = matchMedia('(any-pointer: coarse)');
+const cameraButton = document.querySelector('#camera');
+let follow = true;
+let view = { x: 0, y: 0, w: WIDTH, h: arena.height };
+cameraButton.onclick = () => {
+  follow = !follow;
+  cameraButton.textContent = follow ? 'Teljes pálya' : 'Követés';
+  cameraButton.blur();
+};
+
+function updateView() {
+  const player = fighters[0];
+  const mobile = touchScreen.matches && mode === 'playing';
+  const ratio = mobile ? arena.clientWidth / Math.max(1, arena.clientHeight) : WIDTH / arena.height;
+  if (!ratio) return;
+  const tracking = mobile && follow && player.life;
+  const w = tracking ? Math.min(1150, 715 * ratio) : Math.max(WIDTH, arena.height * ratio);
+  const h = w / ratio;
+  const x = tracking ? clamp(player.x - w / 2, 0, WIDTH - w) : (WIDTH - w) / 2;
+  const y = tracking ? clamp(VIEW_TOP + player.y * VIEW_DEPTH - 32 - h / 2, 0, arena.height - h) : (arena.height - h) / 2;
+  view = { x, y, w, h };
+  if (aim.pointer !== null) projectAim();
+  ctx.fillStyle = '#131d2b';
+  ctx.fillRect(0, 0, WIDTH, arena.height);
+  ctx.setTransform(WIDTH / w, 0, 0, arena.height / h, -x * WIDTH / w, -y * arena.height / h);
+}
+
+function drawDirections(player) {
+  if (view.w >= WIDTH || !player.life) return;
+  for (const other of fighters) {
+    if (!other.life || other === player || (isHidden(other) && areOpponents(player, other))) continue;
+    const x = other.x - view.x;
+    const y = VIEW_TOP + (other.y - FIGHTER_LIFT) * VIEW_DEPTH - view.y;
+    if (x >= 0 && x <= view.w && y >= 0 && y <= view.h) continue;
+    ctx.save();
+    ctx.translate(view.x + clamp(x, 19, view.w - 19), view.y + clamp(y, 19, view.h - 19));
+    ctx.rotate(Math.atan2((other.y - player.y) * VIEW_DEPTH, other.x - player.x));
+    ctx.fillStyle = areOpponents(player, other) ? '#ff7552' : '#66dcff';
+    ctx.strokeStyle = '#162537';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(-9, -12);
+    ctx.lineTo(-9, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function showWeapon() {
+  const player = fighters[0];
+  const time = value => (Math.ceil(value * 10) / 10).toFixed(1).replace('.', ',');
+  const ready = player.life && !player.fire;
+  const shot = ready ? 'Lövés kész' : player.fire > SHOT_INTERVAL - .28 ? 'Lövés!' : 'Töltés ' + time(player.fire) + ' mp';
+  const strike = player.strikeDelay ? time(player.strikeDelay) + ' mp' : 'kész';
+  const status = player.life ? shot + ' · Csapás ' + strike :
+    player.respawn ? 'Visszatérés ' + time(player.respawn) + ' mp' :
+    matchType === 'teams' ? 'Élesztésre vársz' : 'Kiestél · Néző mód';
+  reload.hidden = false;
+  if (reload.textContent !== status) reload.textContent = status;
+  const percent = player.life ? Math.floor((1 - player.fire / SHOT_INTERVAL) * 100) : 0;
+  if (reload.dataset.percent !== String(percent)) {
+    reload.dataset.percent = percent;
+    for (const element of [reload, aimStick]) {
+      element.style.setProperty('--charge', percent + '%');
+      element.style.setProperty('--charge-color', ready ? '#7affc9' : '#ffbd53');
+    }
+  }
+}
+
 function draw() {
+  ctx.save();
+  updateView();
+  if (mode === 'playing') showWeapon();
   ctx.drawImage(floor, 0, 0);
   ctx.save();
-  ctx.setTransform(1, 0, 0, VIEW_DEPTH, 0, VIEW_TOP);
+  ctx.translate(0, VIEW_TOP);
+  ctx.scale(1, VIEW_DEPTH);
   jumpPulses.forEach(drawJumpPulse);
   for (const grove of currentArena.groves) {
     ctx.globalAlpha = inGrove(fighters[0]) ? .63 : 1;
@@ -1085,7 +1184,7 @@ function draw() {
   scene.sort((a, b) => a.depth - b.depth).forEach(layer => layer.draw());
 
   const player = fighters[0];
-  const behindCover = currentArena.covers.some(crate =>
+  const behindCover = currentArena.covers.some(crate => crate.height &&
     player.x >= crate.x - 24 && player.x <= crate.x + crate.w + 12 &&
     player.y < crate.y + crate.h && player.y >= crate.y - crate.height - 12);
   if (player.life && behindCover) {
@@ -1104,6 +1203,8 @@ function draw() {
   ctx.globalAlpha = 1;
   drawJumpNotice(player);
   ctx.restore();
+  drawDirections(player);
+  ctx.restore();
 }
 
 function frame(now) {
@@ -1118,8 +1219,14 @@ function frame(now) {
 function updateAim(event) {
   stickAim = null;
   const bounds = arena.getBoundingClientRect();
-  aim.x = (event.clientX - bounds.left) * WIDTH / bounds.width;
-  const screenY = (event.clientY - bounds.top) * arena.height / bounds.height;
+  aim.u = (event.clientX - bounds.left) / bounds.width;
+  aim.v = (event.clientY - bounds.top) / bounds.height;
+  projectAim();
+}
+
+function projectAim() {
+  aim.x = view.x + aim.u * view.w;
+  const screenY = view.y + aim.v * view.h;
   aim.y = (screenY - VIEW_TOP) / VIEW_DEPTH + FIGHTER_LIFT;
 }
 
@@ -1150,6 +1257,7 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 function bindStick(element, aiming) {
   const knob = element.firstElementChild;
   let pointer = null;
+  let aimed = false;
   function clear() {
     pointer = null;
     knob.style.transform = '';
@@ -1168,16 +1276,19 @@ function bindStick(element, aiming) {
     if (aiming) {
       firingStick = magnitude > box.width * .13;
       if (firingStick) {
+        aimed = true;
         stickAim = Math.atan2(y / VIEW_DEPTH, x);
         fighters[0].angle = stickAim;
         fire(fighters[0]);
       }
     } else {
-      touchMove = magnitude > box.width * .09 ? direction : { x: 0, y: 0 };
+      const pressure = clamp((magnitude / box.width - .07) / .20, 0, 1);
+      touchMove = { x: direction.x * pressure, y: direction.y * pressure };
     }
   }
   element.addEventListener('pointerdown', event => {
     if (mode !== 'playing' || pointer !== null) return;
+    aimed = false;
     pointer = event.pointerId;
     element.setPointerCapture(pointer);
     drag(event);
@@ -1185,7 +1296,9 @@ function bindStick(element, aiming) {
   element.addEventListener('pointermove', drag);
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     element.addEventListener(type, event => {
-      if (event.pointerId === pointer) clear();
+      if (event.pointerId !== pointer) return;
+      if (aiming && !aimed && type === 'pointerup' && mode === 'playing') fire(fighters[0]);
+      clear();
     });
   }
   return clear;

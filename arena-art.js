@@ -137,10 +137,31 @@ const arenaArt = (() => {
     ctx.beginPath();
     ctx.roundRect(left + 12, top + 12, width - 24, height - 24, 16);
     ctx.stroke();
+    for (const {kind, x, y, w, h, radius} of map.covers) {
+      if (kind !== 'pool') continue;
+      const night = map.theme === 'moon';
+      box(ctx, x - 5, y - 5, w + 10, h + 10, radius + 5, night ? '#a1aadd' : '#f8dfa3');
+      box(ctx, x, y, w, h, radius, night ? '#353260' : '#216372');
+      const water = ctx.createLinearGradient(x, y, x + w / 3, y + h);
+      water.addColorStop(0, night ? '#282456' : '#0887a4');
+      water.addColorStop(1, night ? '#5878bd' : '#48ddcb');
+      box(ctx, x + 3, y + 13, w - 6, h - 17, radius - 4, water);
+      for (let row = 33; row < h - 16; row += 32) {
+        for (let col = 25 + row % 59; col < w - 33; col += 81) {
+          line(ctx, '#cefffda3', 3, x + col, y + row, x + col + 19, y + row);
+          line(ctx, '#cefffd66', 2, x + col - 9, y + row + 7, x + col + 5, y + row + 7);
+        }
+      }
+      if (night) {
+        oval(ctx, x + w / 2, y + h / 2, 64, 58, '#fff0bd');
+        oval(ctx, x + w / 2 - 22, y + h / 2 - 13, 57, 52, '#33386b');
+      }
+    }
     ctx.restore();
 
     for (const cover of map.covers) {
       const { x, y, w, h, radius, axis, travel } = cover;
+      if (cover.kind === 'pool') continue;
       if (axis) {
         const horizontal = axis === 'x';
         ctx.save();
