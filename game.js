@@ -1384,6 +1384,21 @@ function clearInput() {
   clearAim();
 }
 
+// A karok pointeres eseményei megmaradnak, csak a böngésző nagyítását tiltjuk.
+function preventGameZoom(event) {
+  if (mode === 'playing' && event.cancelable) event.preventDefault();
+}
+for (const type of ['gesturestart', 'gesturechange']) {
+  document.addEventListener(type, preventGameZoom, { passive: false });
+}
+document.addEventListener('touchmove', event => {
+  if (event.touches.length > 1) preventGameZoom(event);
+}, { passive: false });
+// A fejléc és a menük kattintásait hagyjuk átjutni.
+for (const surface of [arena, document.querySelector('.touch-controls')]) {
+  surface.addEventListener('touchend', preventGameZoom, { passive: false });
+}
+
 function suspendGame() {
   clearInput();
   if (mode === 'playing') togglePause();
